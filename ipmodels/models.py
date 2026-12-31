@@ -19,7 +19,7 @@ from loguru import logger
 class IP(HasTraits):
     addr = Union(
         [
-            Instance("ip.models.IP"),
+            Instance("ipmodels.models.IP"),
             Instance(IPv4Interface),
             Instance(IPv4Network),
             Instance(IPv4Address),
@@ -32,7 +32,7 @@ class IP(HasTraits):
     )
     obj = Union(
         [
-            Instance("ip.models.IP"),
+            Instance("ipmodels.models.IP"),
             Instance(IPv4Interface),
             Instance(IPv6Interface),
         ],
@@ -46,7 +46,12 @@ class IP(HasTraits):
         if isinstance(
             proposed, (str, IPv4Network, IPv4Address, IPv6Network, IPv6Address)
         ):
-            obj = ip_interface(str(proposed))
+            try:
+                obj = ip_interface(str(proposed))
+            except Exception as eee:
+                error = f"'{proposed}' is not a valid IPv4 or IPv6 object"
+                logger.error(error)
+                raise ValueError(error)
         elif isinstance(proposed, (IPv4Interface, IPv6Interface)):
             obj = proposed
         elif isinstance(proposed, IP):
@@ -55,8 +60,6 @@ class IP(HasTraits):
             error = f"Cannot build IP() instance from {type(proposed)}"
             logger.error(error)
             raise ValueError(error)
-
-        logger.info(f"validating IP().obj {type(obj)} {obj}")
 
         self.obj = obj
         self.addr = str(obj)
