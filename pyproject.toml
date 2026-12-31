@@ -9,12 +9,17 @@ dependencies = [
 ]
 license = {text = "MIT"}
 authors = [
-    {name = "Mike Pennington <mike@pennington.net>"}
+    {name = "Mike Pennington", email = "mike@pennington.net"}
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
 ]
+
+[project.urls]
+Homepage = "https://github.com/mpenning/ipmodels"
+Repository = "https://github.com/mpenning/ipmodels"
+Issues = "https://github.com/mpenning/ipmodels/issues"
 
 [project.optional-dependencies]
 dev = [
