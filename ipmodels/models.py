@@ -171,6 +171,10 @@ class IP(HasTraits):
 
     @property
     def broadcast(self) -> str:
+        if self.version == 6:
+            error = f"IPv6 does not support broadcast addresses"
+            logger.error(error)
+            raise NotImplementedError(error)
         return str(self.network_obj.broadcast_address)
 
     @property

@@ -28,7 +28,9 @@ class TestIPv6ModelCasesKwargStr01:
         assert ip_instance.addr == "dead:beef::1/64"
 
     def test_ip_instance_broadcast(self, ip_instance: IP):
-        assert ip_instance.broadcast == "dead:beef::ffff:ffff:ffff:ffff"
+        """IPv6 does not support broadcast addresses"""
+        with pytest.raises(NotImplementedError):
+            ip_instance.broadcast
 
     def test_ip_instance_binary(self, ip_instance: IP):
         assert ip_instance.binary == "11011110101011011011111011101111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
