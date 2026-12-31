@@ -40,6 +40,18 @@ class IP(HasTraits):
     )
     allocated = Bool()
 
+    def __init__(self, *args, **kwargs):
+        if kwargs.get("addr", False) is False and len(args) >= 1:
+            super().__init__(addr = args[0])
+
+        elif kwargs.get("addr"):
+            super().__init__(addr = kwargs.get("addr"))
+
+        else:
+            error = f"Cannot build an IP() instance with args={args} / kwargs={kwargs}"
+            logger.error(error)
+            raise ValueError(error)
+
     @observe("addr")
     def _observe_addr(self, change: dict) -> IPv4Interface | IPv6Interface:
         proposed = change["new"]
@@ -49,7 +61,7 @@ class IP(HasTraits):
             try:
                 obj = ip_interface(str(proposed))
             except Exception as eee:
-                error = f"'{proposed}' is not a valid IPv4 or IPv6 object"
+                error = f"'{proposed}' is not a valid IPv4 or IPv6 value"
                 logger.error(error)
                 raise ValueError(error)
         elif isinstance(proposed, (IPv4Interface, IPv6Interface)):
@@ -96,6 +108,10 @@ class IP(HasTraits):
         return str(self.obj.ip)
 
     @property
+    def host_prefixlen(self) -> str:
+        return str(self.obj.ip) + "/" + str(self.prefixlen)
+
+    @property
     def hosts(self) -> Generator:
         for ii in self.network_obj.hosts():
             yield IP(addr=ii)
@@ -105,7 +121,15 @@ class IP(HasTraits):
         return str(self.obj.network)
 
     @property
-    def network_obj(self):
+    def network_obj(self) -> IPv4Network:
+        return IPv4Network(self.obj.network)
+
+    @property
+    def netmask(self) -> str:
+        return str(self.obj.netmask)
+
+    @property
+    def network_obj(self) -> IPv4Network | IPv6Network:
         if self.version == 4:
             return IPv4Network(f"{self.network}", strict=True)
         else:

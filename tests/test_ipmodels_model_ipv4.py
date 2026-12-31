@@ -1,0 +1,182 @@
+from ipaddress import IPv4Interface, IPv4Network, IPv4Address
+
+from ipmodels import IP
+
+import pytest
+
+class TestIPv4ModelCasesKwargStr01:
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(addr="192.168.1.0/25")
+
+    def test_ip_instance__contains__(self, ip_instance: IP):
+        assert (ip_instance in IP(addr="0.0.0.0/0")) is True
+        assert (ip_instance in IP(addr="192.168.0.0/16")) is True
+        assert (ip_instance in IP(addr="1.0.0.0/8")) is False
+
+    def test_ip_instance_broadcast(self, ip_instance: IP):
+        assert ip_instance.broadcast == "192.168.1.127"
+
+    def test_ip_instance_host(self, ip_instance: IP):
+        assert ip_instance.host == "192.168.1.0"
+
+    def test_ip_instance_host_prefixlen(self, ip_instance: IP):
+        assert ip_instance.host_prefixlen == "192.168.1.0/25"
+
+    def test_ip_instance_interface(self, ip_instance: IP):
+        assert isinstance(ip_instance, IP)
+
+    def test_ip_instance_network(self, ip_instance: IP):
+        assert ip_instance.network == "192.168.1.0/25"
+
+    def test_ip_instance_network_obj(self, ip_instance: IP):
+        assert ip_instance.network_obj == IPv4Network("192.168.1.0/25")
+
+    def test_ip_instance_netmask(self, ip_instance: IP):
+        assert ip_instance.netmask == "255.255.255.128"
+
+    def test_ip_instance_obj(self, ip_instance: IP):
+        assert ip_instance.obj == IPv4Interface("192.168.1.0/25")
+
+    def test_ip_instance_prefixlen(self, ip_instance: IP):
+        assert ip_instance.prefixlen == 25
+
+    def test_ip_instance_subnet_of(self, ip_instance: IP):
+        assert ip_instance.subnet_of("192.168.1.0/32") is False
+        assert ip_instance.subnet_of("192.168.1.0/24") is True
+        assert ip_instance.subnet_of("192.168.0.0/16") is True
+
+    def test_ip_instance_version(self, ip_instance: IP):
+        assert ip_instance.version == 4
+
+class TestIPv4ModelCasesKwargIPv4Str02:
+    """Test forming an IP() instance with string address and netmask"""
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(addr=IPv4Network("192.168.1.0/255.255.255.128"))
+
+    def test_ip_instance_addr(self, ip_instance: IP):
+        assert ip_instance.addr == "192.168.1.0/25"
+
+    def test_ip_instance_obj(self, ip_instance: IP):
+        assert ip_instance.obj == IPv4Interface("192.168.1.0/25")
+
+class TestIPv4ModelCasesKwargIPv4Str03:
+    """Test forming an IP() instance with string address and netmask"""
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(addr="192.168.1.1/255.255.255.128")
+
+    def test_ip_instance_addr(self, ip_instance: IP):
+        assert ip_instance.addr == "192.168.1.1/25"
+
+    def test_ip_instance_host(self, ip_instance: IP):
+        assert ip_instance.host == "192.168.1.1"
+
+    def test_ip_instance_host_prefixlen(self, ip_instance: IP):
+        assert ip_instance.host_prefixlen == "192.168.1.1/25"
+
+    def test_ip_instance_network(self, ip_instance: IP):
+        assert ip_instance.network == "192.168.1.0/25"
+
+    def test_ip_instance_network_obj(self, ip_instance: IP):
+        assert ip_instance.network_obj == IPv4Network("192.168.1.0/25")
+
+    def test_ip_instance_obj(self, ip_instance: IP):
+        assert ip_instance.obj == IPv4Interface("192.168.1.1/25")
+
+class TestIPv4ModelCasesKwargIPv4Network01:
+    """Test forming an IP() instance with IPv4Network address and prefixlen"""
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(addr=IPv4Network("192.168.1.0/25"))
+
+    def test_ip_instance_addr(self, ip_instance: IP):
+        assert ip_instance.addr == "192.168.1.0/25"
+
+    def test_ip_instance_interface(self, ip_instance: IP):
+        assert isinstance(ip_instance, IP)
+
+    def test_ip_instance_obj(self, ip_instance: IP):
+        assert ip_instance.obj == IPv4Interface("192.168.1.0/25")
+
+class TestIPv4ModelCasesKwargIPv4Network02:
+    """Test forming an IP() instance with IPv4Network address and netmask"""
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(addr=IPv4Network("192.168.1.0/255.255.255.128"))
+
+    def test_ip_instance_addr(self, ip_instance: IP):
+        assert ip_instance.addr == "192.168.1.0/25"
+
+    def test_ip_instance_interface(self, ip_instance: IP):
+        assert isinstance(ip_instance, IP)
+
+    def test_ip_instance_obj(self, ip_instance: IP):
+        assert ip_instance.obj == IPv4Interface("192.168.1.0/25")
+
+class TestIPv4ModelCasesKwargIPv4Address01:
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(addr=IPv4Address("192.168.1.0"))
+
+    def test_ip_instance_addr(self, ip_instance: IP):
+        assert ip_instance.addr == "192.168.1.0/32"
+
+    def test_ip_instance_interface(self, ip_instance: IP):
+        assert isinstance(ip_instance, IP)
+
+    def test_ip_instance_obj(self, ip_instance: IP):
+        assert ip_instance.obj == IPv4Interface("192.168.1.0/32")
+
+class TestIPv4ModelCasesArg01:
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP("192.168.1.0/25")
+
+    def test_ip_instance__contains__(self, ip_instance: IP):
+        assert (ip_instance in IP(addr="0.0.0.0/0")) is True
+        assert (ip_instance in IP(addr="192.168.0.0/16")) is True
+        assert (ip_instance in IP(addr="1.0.0.0/8")) is False
+
+    def test_ip_instance_broadcast(self, ip_instance: IP):
+        assert ip_instance.broadcast == "192.168.1.127"
+
+    def test_ip_instance_host(self, ip_instance: IP):
+        assert ip_instance.host == "192.168.1.0"
+
+    def test_ip_instance_host_prefixlen(self, ip_instance: IP):
+        assert ip_instance.host_prefixlen == "192.168.1.0/25"
+
+    def test_ip_instance_interface(self, ip_instance: IP):
+        assert isinstance(ip_instance, IP)
+
+    def test_ip_instance_network(self, ip_instance: IP):
+        assert ip_instance.network == "192.168.1.0/25"
+
+    def test_ip_instance_network_obj(self, ip_instance: IP):
+        assert ip_instance.network_obj == IPv4Network("192.168.1.0/25")
+
+    def test_ip_instance_netmask(self, ip_instance: IP):
+        assert ip_instance.netmask == "255.255.255.128"
+
+    def test_ip_instance_obj(self, ip_instance: IP):
+        assert ip_instance.obj == IPv4Interface("192.168.1.0/25")
+
+    def test_ip_instance_prefixlen(self, ip_instance: IP):
+        assert ip_instance.prefixlen == 25
+
+    def test_ip_instance_subnet_of(self, ip_instance: IP):
+        assert ip_instance.subnet_of("192.168.1.0/32") is False
+        assert ip_instance.subnet_of("192.168.1.0/24") is True
+        assert ip_instance.subnet_of("192.168.0.0/16") is True
+
+    def test_ip_instance_version(self, ip_instance: IP):
+        assert ip_instance.version == 4

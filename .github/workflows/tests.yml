@@ -1,0 +1,69 @@
+---
+# Useful walk-throughs...
+#     https://www.jeffgeerling.com/blog/2020/travis-cis-new-pricing-plan-threw-wrench-my-open-source-works
+#     https://blog.dennisokeeffe.com/blog/2021-08-08-pytest-with-github-actions
+# Thanks to Pallets/flask for a useful test.yaml template...
+#     https://github.com/pallets/flask/blob/main/.github/workflows/tests.yaml
+#
+name: Tests
+on:
+  push:
+    branches: [main, '*.x']
+    paths-ignore: [docs/**, '*.md', '*.rst']
+  pull_request:
+    branches: [main, '*.x']
+    paths-ignore: [docs/**, '*.md', '*.rst']
+permissions:
+    # All other scopes not listed are set to 'none' by default
+  contents: read
+  issues: read  # Grants read permission for issues
+jobs:
+  pytest:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Linux, python: '3.12', os: ubuntu-latest, tox: py312}
+          - {name: Windows, python: '3.12', os: windows-latest, tox: py312}
+          - {name: Mac, python: '3.12', os: macos-latest, tox: py311}
+          - {name: '3.14', python: '3.14', os: ubuntu-latest, tox: py314}
+          - {name: '3.13', python: '3.13', os: ubuntu-latest, tox: py313}
+          - {name: '3.12', python: '3.12', os: ubuntu-latest, tox: py312}
+          - {name: '3.11', python: '3.11', os: ubuntu-latest, tox: py311}
+          - {name: PyPy, python: pypy-3.11, os: ubuntu-latest, tox: pypy312}
+          - {name: Minimum Versions, python: '3.11', os: ubuntu-latest, tox: py311}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Display Python version
+        run: python -c 'import sys; print(sys.version)'
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@681c641aba71e4a1c380be3ab5e12ad51f415867  # v7.1.6
+        with:
+          version: latest
+      - name: Install dependencies on Ubuntu Linux / Windows / MacOS
+        run: |
+          true  ###############################################################
+          true  # install pip
+          true  #     asterisk globbing is fragile
+          true  ###############################################################
+          python -m pip install --upgrade pip
+          true  ###############################################################
+          true  #     Install all dependencies, including dev deps
+          true  #         then install ourself
+          true  #
+          true  #     Use --system to install to the test runner system python
+          true  ###############################################################
+          uv pip install --system -r pyproject.toml --extra dev .
+      - name: Run pytest
+        working-directory: .
+        run: |-
+          true  ###############################################################
+          true  # use pytest dot path because it's portable across
+          true  #     windows and unix
+          true  ###############################################################
+          pytest .
