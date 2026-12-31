@@ -49,6 +49,9 @@ class TestIPv4ModelCasesKwargStr01:
     def test_ip_instance_interface(self, ip_instance: IP):
         assert isinstance(ip_instance, IP)
 
+    def test_ip_instance_is_broadcast(self, ip_instance: IP):
+        assert ip_instance.is_broadcast is False
+
     def test_ip_instance_network(self, ip_instance: IP):
         assert ip_instance.network == "192.168.1.0/25"
 
@@ -74,6 +77,32 @@ class TestIPv4ModelCasesKwargStr01:
 
     def test_ip_instance_version(self, ip_instance: IP):
         assert ip_instance.version == 4
+
+
+class TestIPv4ModelCasesKwargStr02:
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(value="192.168.1.255/24")
+
+    def test_ip_instance_is_broadcast(self, ip_instance: IP):
+        assert ip_instance.is_broadcast is True
+
+    def test_ip_instance_is_multicast(self, ip_instance: IP):
+        assert ip_instance.is_multicast is False
+
+
+class TestIPv4ModelCasesKwargStr03:
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(value="224.0.0.255")
+
+    def test_ip_instance_is_broadcast(self, ip_instance: IP):
+        assert ip_instance.is_broadcast is False
+
+    def test_ip_instance_is_multicast(self, ip_instance: IP):
+        assert ip_instance.is_multicast is True
 
 
 class TestIPv4ModelCasesKwargIPv4Str02:
@@ -176,7 +205,7 @@ class TestIPv4ModelCasesKwargIPv4Address01:
         assert ip_instance.obj == IPv4Interface("192.168.1.0/32")
 
     def test_ip_instance_value(self, ip_instance: IP):
-        assert ip_instance.value == IPv4Address("192.168.1.0")
+        assert ip_instance.value == "192.168.1.0"
 
 
 class TestIPv4ModelCasesArg01:

@@ -33,7 +33,10 @@ class TestIPv6ModelCasesKwargStr01:
             ip_instance.broadcast
 
     def test_ip_instance_binary(self, ip_instance: IP):
-        assert ip_instance.binary == "11011110101011011011111011101111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+        assert (
+            ip_instance.binary
+            == "11011110101011011011111011101111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+        )
         assert len(ip_instance.binary) == 128
 
     def test_ip_instance_hex(self, ip_instance: IP):

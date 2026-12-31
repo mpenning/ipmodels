@@ -11,12 +11,14 @@ from collections.abc import Generator
 from typing import Any
 
 from traitlets import HasTraits, Instance, Union, observe, validate
-from traitlets import Unicode, CInt, Bool
+from traitlets import Unicode, Int, Bool
 
 from loguru import logger
 
 
 class IP(HasTraits):
+    # Due to the requirement to support nested objects,
+    # IP().value must support any input type...
     value = Union(
         [
             Instance("ipmodels.models.IP"),
@@ -30,34 +32,43 @@ class IP(HasTraits):
         ],
         allow_none=False,
     )
-    obj = Union(
+
+    # Store cached IP() instances in IP()._obj
+    _obj = Union(
         [
             Instance("ipmodels.models.IP"),
             Instance(IPv4Interface),
             Instance(IPv6Interface),
         ],
+        default_value=None,
         allow_none=False,
     )
+    _version = Int()
+    debug = Bool(default_value=False)
     allocated = Bool()
 
     def __init__(self, *args, **kwargs):
 
-        debug = bool(kwargs.get("debug"))
+        self.debug = bool(kwargs.get("debug"))
 
+        # Populate value here...
         value = None
         if kwargs.get("value"):
             value = kwargs.get("value")
-            if debug:
+            if self.debug:
                 logger.debug(f"Deriving the input IP(value={value}) from kwargs")
+
         elif len(args) >= 1:
             value = args[0]
-            if debug:
+            if self.debug:
                 logger.debug(f"Deriving the input IP({value}) from args[0]")
+
         else:
             error = f"Cannot build an IP() instance with args={args} / kwargs={kwargs}"
             logger.error(error)
             raise ValueError(error)
 
+        # Use the value argument calculated above...
         if value:
             super().__init__(value=value)
 
@@ -67,29 +78,57 @@ class IP(HasTraits):
             raise ValueError(error)
 
     @observe("value")
-    def _observe_value(self, change: dict) -> IPv4Interface | IPv6Interface:
-        proposed_value = change["new"]
-        if isinstance(
-            proposed_value, (str, IPv4Network, IPv4Address, IPv6Network, IPv6Address)
-        ):
-            try:
-                obj = ip_interface(str(proposed_value))
-            except Exception as eee:
-                error = f"'{proposed_value}' is not a valid IPv4 or IPv6 value"
-                logger.error(error)
-                raise ValueError(error)
-        elif isinstance(proposed_value, (IPv4Interface, IPv6Interface)):
-            obj = proposed_value
-        elif isinstance(proposed, IP):
-            obj = ip_interface(proposed_value.network_obj)
-        else:
-            error = f"Cannot build IP() instance from {type(proposed)}"
-            logger.error(error)
-            raise ValueError(error)
+    def _observe_value(self, change: dict) -> str:
 
-        self.obj = obj
-        self.value = proposed_value
-        return obj
+        if self.debug:
+            logger.info(f"change dict {change}")
+
+        proposed_value_str = str(change["new"])
+
+        # Shortcut cache if the values are the same here...
+        if self._obj and self._obj.value == proposed_value_str:
+            if self.debug:
+                logger.info(
+                    f"Using cached values because we matched a value shortcut -> IP('{self.value}')"
+                )
+            return proposed_value_str
+
+        # Fall-through to normal IP(value=foo) parsing...
+        #
+        # Fully parse and cache the object to raise ValueError
+        # if this is an invalid IP() instance...
+        self._version = 0  # Reset the version number
+        self.value = proposed_value_str
+        self._obj = self.obj  # Calculate IP() values
+        self._version = self._obj.version
+
+        return proposed_value_str
+
+    @property
+    def obj(self) -> IPv4Interface | IPv6Interface:
+
+        # Use the cached value in IP()._obj
+        if self._obj and self._version > 0:
+            return self._obj
+
+        if self._version == 0:
+            if self.version == 4:
+                value = self._obj
+            else:
+                value = self._obj
+            return value
+
+        error = f"Unexpected condition IP().value = '{self.value}', IP().version = {self.version}"
+        logger.error(error)
+        raise ValueError(error)
+
+    @property
+    def interface_obj(self) -> IPv4Interface | IPv6Interface:
+        return self._obj
+
+    @property
+    def intf_obj(self) -> IPv4Interface | IPv6Interface:
+        return self._obj
 
     def subnets(self, new_prefix: int) -> Generator:
         """Return a generator of IP() instances subnetted to the value
@@ -118,6 +157,10 @@ class IP(HasTraits):
         return f"{self.host}/{self.prefixlen}"
 
     @property
+    def addr_obj(self) -> IPv4Address | IPv6Address:
+        return self.host_obj
+
+    @property
     def ip(self) -> str:
         return str(self.obj.ip)
 
@@ -136,6 +179,13 @@ class IP(HasTraits):
     @property
     def host(self) -> str:
         return str(self.obj.ip)
+
+    @property
+    def host_obj(self) -> str:
+        if self.version == 4:
+            return IPv4Address(str(self.obj.ip))
+        else:
+            return IPv6Address(str(self.obj.ip))
 
     @property
     def host_prefixlen(self) -> str:
@@ -167,7 +217,29 @@ class IP(HasTraits):
 
     @property
     def prefixlen(self) -> int:
-        return self.obj._prefixlen
+        """Count the contiguous left-most binary bits and return the count"""
+
+        if self.version == 4:
+            netmask_int = int(self._obj.netmask)
+        else:
+            netmask_int = int(self._obj.netmask)
+
+        netmask_left_bits = f"{netmask_int:b}".rstrip("0")
+        if "0" in netmask_left_bits:
+            error = f"'{netmask}' is an invalid IPv{self.version} netmask"
+            logger.error(error)
+            raise ValueError(error)
+        return len(netmask_left_bits)
+
+    @property
+    def is_multicast(self) -> bool:
+        return self.host_obj.is_multicast
+
+    @property
+    def is_broadcast(self) -> bool:
+        if self.version != 4 or self.prefixlen >= 31:
+            return False
+        return self.ip == self.broadcast
 
     @property
     def broadcast(self) -> str:
@@ -179,7 +251,28 @@ class IP(HasTraits):
 
     @property
     def version(self) -> int:
-        return self.obj.version
+
+        version_complete: bool = False
+        try:
+            self._obj = IPv4Interface(str(self.value))
+            version = self._obj.version
+            version_complete = True
+        except Exception:
+            pass
+
+        if not version_complete:
+            try:
+                self._obj = IPv6Interface(str(self.value))
+                version = self._obj.version
+                version_complete = True
+            except Exception:
+                pass
+
+        if version_complete:
+            self._version = version
+            return version
+
+        raise ValueError
 
     def subnet_of(self, arg: Any) -> bool:
         candidate_parent_network_obj = IP(value=arg).network_obj
@@ -197,6 +290,9 @@ class IP(HasTraits):
             raise ValueError(error)
 
         return value.network_obj.subnet_of(self.network_obj)
+
+    def __str__(self) -> str:
+        return f"{self.host}/{self.prefixlen}"
 
     def __repr__(self) -> str:
         return f"<IP {self.host}/{self.prefixlen}>"
