@@ -6,12 +6,21 @@ dependencies = [
     "loguru",
     "traitlets"
 ]
+license = {text = "MIT"}
+authors = [
+    {name = "Mike Pennington <mike@pennington.net>"}
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
     "black>=24.0",
     "ruff>=0.5",
+    "twine"
 ]
 
 [build-system]
