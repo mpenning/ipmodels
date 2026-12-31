@@ -1,1 +1,1 @@
-from ip.models import IP
+from ipmodels.models import IP
