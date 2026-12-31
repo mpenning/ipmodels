@@ -42,10 +42,10 @@ class IP(HasTraits):
 
     def __init__(self, *args, **kwargs):
         if kwargs.get("addr", False) is False and len(args) >= 1:
-            super().__init__(addr = args[0])
+            super().__init__(addr=args[0])
 
         elif kwargs.get("addr"):
-            super().__init__(addr = kwargs.get("addr"))
+            super().__init__(addr=kwargs.get("addr"))
 
         else:
             error = f"Cannot build an IP() instance with args={args} / kwargs={kwargs}"
@@ -102,6 +102,18 @@ class IP(HasTraits):
     @property
     def ip(self) -> str:
         return str(self.obj.ip)
+
+    @property
+    def binary(self) -> str:
+        return f"{self.integer:b}"
+
+    @property
+    def hex(self) -> str:
+        return hex(self.integer)
+
+    @property
+    def integer(self) -> int:
+        return int(self.obj)
 
     @property
     def host(self) -> str:
