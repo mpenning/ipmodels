@@ -1,0 +1,76 @@
+from ipaddress import IPv6Interface, IPv6Network, IPv6Address
+
+from ipmodels import IP
+
+import pytest
+
+
+class TestIPv6ModelCasesKwargInvalidStr01:
+
+    def test_invalid_ip_str(self):
+        """Test that invalid strings are rejected with a ValueError"""
+        with pytest.raises(ValueError):
+            IP(value="zzzz:zzzz::0")
+
+
+class TestIPv6ModelCasesKwargStr01:
+
+    @pytest.fixture
+    def ip_instance(self):
+        return IP(value="dead:beef::1/64")
+
+    def test_ip_instance__contains__(self, ip_instance: IP):
+        assert (ip_instance in IP(value="::0/0")) is True
+        assert (ip_instance in IP(value="dead:beef::0/32")) is True
+        assert (ip_instance in IP(value="beef::0/8")) is False
+
+    def test_ip_instance_addr(self, ip_instance: IP):
+        assert ip_instance.addr == "dead:beef::1/64"
+
+    def test_ip_instance_broadcast(self, ip_instance: IP):
+        assert ip_instance.broadcast == "dead:beef::ffff:ffff:ffff:ffff"
+
+    def test_ip_instance_binary(self, ip_instance: IP):
+        assert ip_instance.binary == "11011110101011011011111011101111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+        assert len(ip_instance.binary) == 128
+
+    def test_ip_instance_hex(self, ip_instance: IP):
+        assert ip_instance.hex == "0xdeadbeef000000000000000000000001"
+
+    def test_ip_instance_host(self, ip_instance: IP):
+        assert ip_instance.host == "dead:beef::1"
+
+    def test_ip_instance_host_prefixlen(self, ip_instance: IP):
+        assert ip_instance.host_prefixlen == "dead:beef::1/64"
+
+    def test_ip_instance_integer(self, ip_instance: IP):
+        assert ip_instance.integer == 295990755014133383690938178081940045825
+
+    def test_ip_instance_interface(self, ip_instance: IP):
+        assert isinstance(ip_instance, IP)
+
+    def test_ip_instance_network(self, ip_instance: IP):
+        assert ip_instance.network == "dead:beef::/64"
+
+    def test_ip_instance_network_obj(self, ip_instance: IP):
+        assert ip_instance.network_obj == IPv6Network("dead:beef::0/64")
+
+    def test_ip_instance_netmask(self, ip_instance: IP):
+        assert ip_instance.netmask == "ffff:ffff:ffff:ffff::"
+
+    def test_ip_instance_obj(self, ip_instance: IP):
+        assert ip_instance.obj == IPv6Interface("dead:beef::1/64")
+
+    def test_ip_instance_prefixlen(self, ip_instance: IP):
+        assert ip_instance.prefixlen == 64
+
+    def test_ip_instance_subnet_of(self, ip_instance: IP):
+        assert ip_instance.subnet_of("feed::0/64") is False
+        assert ip_instance.subnet_of("dead:beef::1/64") is True
+        assert ip_instance.subnet_of("dead::0/16") is True
+
+    def test_ip_instance_value(self, ip_instance: IP):
+        assert ip_instance.value == "dead:beef::1/64"
+
+    def test_ip_instance_version(self, ip_instance: IP):
+        assert ip_instance.version == 6

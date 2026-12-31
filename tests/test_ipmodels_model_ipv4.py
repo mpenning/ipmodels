@@ -5,16 +5,27 @@ from ipmodels import IP
 import pytest
 
 
+class TestIPv4ModelCasesKwargInvalidStr01:
+
+    def test_invalid_ip_str(self):
+        """Test that invalid strings are rejected with a ValueError"""
+        with pytest.raises(ValueError):
+            IP(value="999.999.999.0/25")
+
+
 class TestIPv4ModelCasesKwargStr01:
 
     @pytest.fixture
     def ip_instance(self):
-        return IP(addr="192.168.1.0/25")
+        return IP(value="192.168.1.0/25")
 
     def test_ip_instance__contains__(self, ip_instance: IP):
-        assert (ip_instance in IP(addr="0.0.0.0/0")) is True
-        assert (ip_instance in IP(addr="192.168.0.0/16")) is True
-        assert (ip_instance in IP(addr="1.0.0.0/8")) is False
+        assert (ip_instance in IP(value="0.0.0.0/0")) is True
+        assert (ip_instance in IP(value="192.168.0.0/16")) is True
+        assert (ip_instance in IP(value="1.0.0.0/8")) is False
+
+    def test_ip_instance_addr(self, ip_instance: IP):
+        assert ip_instance.addr == "192.168.1.0/25"
 
     def test_ip_instance_broadcast(self, ip_instance: IP):
         assert ip_instance.broadcast == "192.168.1.127"
@@ -58,6 +69,9 @@ class TestIPv4ModelCasesKwargStr01:
         assert ip_instance.subnet_of("192.168.1.0/24") is True
         assert ip_instance.subnet_of("192.168.0.0/16") is True
 
+    def test_ip_instance_value(self, ip_instance: IP):
+        assert ip_instance.value == "192.168.1.0/25"
+
     def test_ip_instance_version(self, ip_instance: IP):
         assert ip_instance.version == 4
 
@@ -67,7 +81,7 @@ class TestIPv4ModelCasesKwargIPv4Str02:
 
     @pytest.fixture
     def ip_instance(self):
-        return IP(addr=IPv4Network("192.168.1.0/255.255.255.128"))
+        return IP(value=IPv4Network("192.168.1.0/255.255.255.128"))
 
     def test_ip_instance_addr(self, ip_instance: IP):
         assert ip_instance.addr == "192.168.1.0/25"
@@ -81,7 +95,7 @@ class TestIPv4ModelCasesKwargIPv4Str03:
 
     @pytest.fixture
     def ip_instance(self):
-        return IP(addr="192.168.1.1/255.255.255.128")
+        return IP(value="192.168.1.1/255.255.255.128")
 
     def test_ip_instance_addr(self, ip_instance: IP):
         assert ip_instance.addr == "192.168.1.1/25"
@@ -117,7 +131,7 @@ class TestIPv4ModelCasesKwargIPv4Network01:
 
     @pytest.fixture
     def ip_instance(self):
-        return IP(addr=IPv4Network("192.168.1.0/25"))
+        return IP(value=IPv4Network("192.168.1.0/25"))
 
     def test_ip_instance_addr(self, ip_instance: IP):
         assert ip_instance.addr == "192.168.1.0/25"
@@ -134,7 +148,7 @@ class TestIPv4ModelCasesKwargIPv4Network02:
 
     @pytest.fixture
     def ip_instance(self):
-        return IP(addr=IPv4Network("192.168.1.0/255.255.255.128"))
+        return IP(value=IPv4Network("192.168.1.0/255.255.255.128"))
 
     def test_ip_instance_addr(self, ip_instance: IP):
         assert ip_instance.addr == "192.168.1.0/25"
@@ -150,7 +164,7 @@ class TestIPv4ModelCasesKwargIPv4Address01:
 
     @pytest.fixture
     def ip_instance(self):
-        return IP(addr=IPv4Address("192.168.1.0"))
+        return IP(value=IPv4Address("192.168.1.0"))
 
     def test_ip_instance_addr(self, ip_instance: IP):
         assert ip_instance.addr == "192.168.1.0/32"
@@ -161,6 +175,9 @@ class TestIPv4ModelCasesKwargIPv4Address01:
     def test_ip_instance_obj(self, ip_instance: IP):
         assert ip_instance.obj == IPv4Interface("192.168.1.0/32")
 
+    def test_ip_instance_value(self, ip_instance: IP):
+        assert ip_instance.value == IPv4Address("192.168.1.0")
+
 
 class TestIPv4ModelCasesArg01:
 
@@ -169,9 +186,12 @@ class TestIPv4ModelCasesArg01:
         return IP("192.168.1.0/25")
 
     def test_ip_instance__contains__(self, ip_instance: IP):
-        assert (ip_instance in IP(addr="0.0.0.0/0")) is True
-        assert (ip_instance in IP(addr="192.168.0.0/16")) is True
-        assert (ip_instance in IP(addr="1.0.0.0/8")) is False
+        assert (ip_instance in IP("0.0.0.0/0")) is True
+        assert (ip_instance in IP("192.168.0.0/16")) is True
+        assert (ip_instance in IP("1.0.0.0/8")) is False
+
+    def test_ip_instance_addr(self, ip_instance: IP):
+        assert ip_instance.addr == "192.168.1.0/25"
 
     def test_ip_instance_broadcast(self, ip_instance: IP):
         assert ip_instance.broadcast == "192.168.1.127"
@@ -210,6 +230,9 @@ class TestIPv4ModelCasesArg01:
         assert ip_instance.subnet_of("192.168.1.0/32") is False
         assert ip_instance.subnet_of("192.168.1.0/24") is True
         assert ip_instance.subnet_of("192.168.0.0/16") is True
+
+    def test_ip_instance_value(self, ip_instance: IP):
+        assert ip_instance.value == "192.168.1.0/25"
 
     def test_ip_instance_version(self, ip_instance: IP):
         assert ip_instance.version == 4

@@ -17,7 +17,7 @@ from loguru import logger
 
 
 class IP(HasTraits):
-    addr = Union(
+    value = Union(
         [
             Instance("ipmodels.models.IP"),
             Instance(IPv4Interface),
@@ -41,40 +41,54 @@ class IP(HasTraits):
     allocated = Bool()
 
     def __init__(self, *args, **kwargs):
-        if kwargs.get("addr", False) is False and len(args) >= 1:
-            super().__init__(addr=args[0])
 
-        elif kwargs.get("addr"):
-            super().__init__(addr=kwargs.get("addr"))
+        debug = bool(kwargs.get("debug"))
+
+        value = None
+        if kwargs.get("value"):
+            value = kwargs.get("value")
+            if debug:
+                logger.debug(f"Deriving the input IP(value={value}) from kwargs")
+        elif len(args) >= 1:
+            value = args[0]
+            if debug:
+                logger.debug(f"Deriving the input IP({value}) from args[0]")
+        else:
+            error = f"Cannot build an IP() instance with args={args} / kwargs={kwargs}"
+            logger.error(error)
+            raise ValueError(error)
+
+        if value:
+            super().__init__(value=value)
 
         else:
             error = f"Cannot build an IP() instance with args={args} / kwargs={kwargs}"
             logger.error(error)
             raise ValueError(error)
 
-    @observe("addr")
-    def _observe_addr(self, change: dict) -> IPv4Interface | IPv6Interface:
-        proposed = change["new"]
+    @observe("value")
+    def _observe_value(self, change: dict) -> IPv4Interface | IPv6Interface:
+        proposed_value = change["new"]
         if isinstance(
-            proposed, (str, IPv4Network, IPv4Address, IPv6Network, IPv6Address)
+            proposed_value, (str, IPv4Network, IPv4Address, IPv6Network, IPv6Address)
         ):
             try:
-                obj = ip_interface(str(proposed))
+                obj = ip_interface(str(proposed_value))
             except Exception as eee:
-                error = f"'{proposed}' is not a valid IPv4 or IPv6 value"
+                error = f"'{proposed_value}' is not a valid IPv4 or IPv6 value"
                 logger.error(error)
                 raise ValueError(error)
-        elif isinstance(proposed, (IPv4Interface, IPv6Interface)):
-            obj = proposed
+        elif isinstance(proposed_value, (IPv4Interface, IPv6Interface)):
+            obj = proposed_value
         elif isinstance(proposed, IP):
-            obj = ip_interface(proposed.network_obj)
+            obj = ip_interface(proposed_value.network_obj)
         else:
             error = f"Cannot build IP() instance from {type(proposed)}"
             logger.error(error)
             raise ValueError(error)
 
         self.obj = obj
-        self.addr = str(obj)
+        self.value = proposed_value
         return obj
 
     def subnets(self, new_prefix: int) -> Generator:
@@ -97,7 +111,11 @@ class IP(HasTraits):
         """
         all_subnets = self.network_obj.subnets(new_prefix=new_prefix)
         for ii in all_subnets:
-            yield IP(addr=ii)
+            yield IP(value=ii)
+
+    @property
+    def addr(self) -> str:
+        return f"{self.host}/{self.prefixlen}"
 
     @property
     def ip(self) -> str:
@@ -126,7 +144,7 @@ class IP(HasTraits):
     @property
     def hosts(self) -> Generator:
         for ii in self.network_obj.hosts():
-            yield IP(addr=ii)
+            yield IP(value=ii)
 
     @property
     def network(self) -> str:
@@ -160,21 +178,21 @@ class IP(HasTraits):
         return self.obj.version
 
     def subnet_of(self, arg: Any) -> bool:
-        candidate_parent_network_obj = IP(addr=arg).network_obj
+        candidate_parent_network_obj = IP(value=arg).network_obj
         return self.network_obj.subnet_of(candidate_parent_network_obj)
 
     def __contains__(self, arg: Any) -> bool:
         """Return a boolean for whether the address/subnet in arg is contained in this object"""
         if isinstance(arg, (IPv4Network, IPv4Address, IPv6Network, IPv6Address)):
-            addr = IP(addr=arg)
+            value = IP(value=arg)
         elif isinstance(arg, IP):
-            addr = arg
+            value = arg
         else:
             error = f"Cannot compare {type(arg)} to {type(self)}"
             logger.error(error)
             raise ValueError(error)
 
-        return addr.network_obj.subnet_of(self.network_obj)
+        return value.network_obj.subnet_of(self.network_obj)
 
     def __repr__(self) -> str:
         return f"<IP {self.host}/{self.prefixlen}>"
