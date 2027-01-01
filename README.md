@@ -142,16 +142,14 @@ This avoids having to repeatedly wrap generated network objects when working wit
 
 #### 5. Iterate over usable host addresses
 
-Need to examine the hosts in a network?
+Need to iterate through the hosts in a network?
 
-The hosts property provides a generator of IP objects.
+`IP().__iter__()` yields the non-broadcast hosts in the network.
 
 ```python
 from ipmodels import IP
 
-network = IP("192.168.1.0/29")
-
-for host in network.hosts:
+for host in IP("192.168.1.0/29"):
     print(host)
     print(host.ip)
     print(host.version)

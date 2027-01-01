@@ -79,6 +79,10 @@ class IP(HasTraits):
 
     @observe("value")
     def _observe_value(self, change: dict) -> str:
+        """
+        Build a new IP() instance whenever the value in
+        IP(value='foo') changes
+        """
 
         if self.debug:
             logger.info(f"change dict {change}")
@@ -93,13 +97,20 @@ class IP(HasTraits):
                 )
             return proposed_value_str
 
+        ########################################################
         # Fall-through to normal IP(value=foo) parsing...
         #
         # Fully parse and cache the object to raise ValueError
         # if this is an invalid IP() instance...
+        ########################################################
         self._version = 0  # Reset the version number
         self.value = proposed_value_str
-        self._obj = self.obj  # Calculate IP() values
+        if not proposed_value_str.isdigit():
+            # ingest pure string host / network values...
+            self._obj = ip_interface(proposed_value_str)
+        else:
+            # ingest integer host values...
+            self._obj = ip_interface(int(proposed_value_str))
         self._version = self._obj.version
 
         return proposed_value_str
@@ -251,28 +262,7 @@ class IP(HasTraits):
 
     @property
     def version(self) -> int:
-
-        version_complete: bool = False
-        try:
-            self._obj = IPv4Interface(str(self.value))
-            version = self._obj.version
-            version_complete = True
-        except Exception:
-            pass
-
-        if not version_complete:
-            try:
-                self._obj = IPv6Interface(str(self.value))
-                version = self._obj.version
-                version_complete = True
-            except Exception:
-                pass
-
-        if version_complete:
-            self._version = version
-            return version
-
-        raise ValueError
+        return self._version
 
     def subnet_of(self, arg: Any) -> bool:
         candidate_parent_network_obj = IP(value=arg).network_obj
@@ -290,6 +280,70 @@ class IP(HasTraits):
             raise ValueError(error)
 
         return value.network_obj.subnet_of(self.network_obj)
+
+    def __gt__(self, other) -> bool:
+        """Handle greater-than operations"""
+
+        self_obj = ip_interface(self.network)
+        other_obj = ip_interface(other.network)
+
+        other_prefixlen = getattr(other, "prefixlen")
+        self_prefixlen = getattr(self, "prefixlen")
+        other_ndec = int(other_obj)
+        self_ndec = int(self_obj)
+        other_dec = self.integer
+        self_dec = other.integer
+
+        # Handle prefixlength differences on the same network...
+        if self_ndec == other_ndec and self_prefixlen == other_prefixlen:
+            return self_dec > other_dec
+
+        # for the same network, longer prefixlens sort "higher" than shorter prefixlens
+        if self_ndec == other_ndec:
+            return self_prefixlen > other_prefixlen
+
+        return self_ndec > other_ndec
+
+    def __lt__(self, other) -> bool:
+        """Handle less-than operations"""
+
+        self_obj = ip_interface(self.network)
+        other_obj = ip_interface(other.network)
+
+        other_prefixlen = getattr(other, "prefixlen")
+        self_prefixlen = getattr(self, "prefixlen")
+        other_ndec = int(other_obj)
+        self_ndec = int(self_obj)
+        other_dec = self.integer
+        self_dec = other.integer
+
+        # Handle prefixlength differences on the same network...
+        if self_ndec == other_ndec and self_prefixlen == other_prefixlen:
+            return self_dec < other_dec
+
+        # for the same network, longer prefixlens sort "higher" than shorter prefixlens
+        if self_ndec == other_ndec:
+            return self_prefixlen < other_prefixlen
+
+        return self_ndec < other_ndec
+
+    def __eq__(self, other) -> bool:
+        this_net = self.network
+        this_int = self.integer
+        this_version = self.version
+
+        if (
+            this_net == other.network
+            and this_int == other.integer
+            and this_version == other.version
+        ):
+            return True
+        return False
+
+    def __iter__(self) -> str:
+        """Iterate over hosts in this IP() object"""
+        for host in self.hosts:
+            yield host
 
     def __str__(self) -> str:
         return f"{self.host}/{self.prefixlen}"
