@@ -1,5 +1,7 @@
 from ipaddress import (
     ip_interface,
+    ip_network,
+    ip_address,
     IPv4Address,
     IPv6Address,
     IPv4Network,
@@ -9,12 +11,20 @@ from ipaddress import (
 )
 from collections.abc import Generator
 from typing import Any
+from functools import lru_cache
 
 from traitlets import HasTraits, Instance, Union, observe, validate
 from traitlets import Unicode, Int, Bool
 
 from loguru import logger
 
+@lru_cache(maxsize=8192)
+def _ip_interface_cached(value: str | int):
+    """
+    Cache ip_interface(foo) results to improve performance when
+    queries are repeated.
+    """
+    return ip_interface(value)
 
 class IP(HasTraits):
     # Due to the requirement to support nested objects,
@@ -50,6 +60,7 @@ class IP(HasTraits):
     def __init__(self, *args, **kwargs):
 
         self.debug = bool(kwargs.get("debug"))
+
 
         # Populate value here...
         value = None
@@ -107,10 +118,12 @@ class IP(HasTraits):
         self.value = proposed_value_str
         if not proposed_value_str.isdigit():
             # ingest pure string host / network values...
-            self._obj = ip_interface(proposed_value_str)
+            # self._obj = ip_interface(proposed_value_str)
+            self._obj = _ip_interface_cached(proposed_value_str)
         else:
             # ingest integer host values...
-            self._obj = ip_interface(int(proposed_value_str))
+            # self._obj = ip_interface(int(proposed_value_str))
+            self._obj = _ip_interface_cached(int(proposed_value_str))
         self._version = self._obj.version
 
         return proposed_value_str
@@ -193,10 +206,7 @@ class IP(HasTraits):
 
     @property
     def host_obj(self) -> str:
-        if self.version == 4:
-            return IPv4Address(str(self.obj.ip))
-        else:
-            return IPv6Address(str(self.obj.ip))
+        return ip_address(str(self.obj.ip))
 
     @property
     def host_prefixlen(self) -> str:
@@ -212,19 +222,12 @@ class IP(HasTraits):
         return str(self.obj.network)
 
     @property
-    def network_obj(self) -> IPv4Network:
-        return IPv4Network(self.obj.network)
-
-    @property
     def netmask(self) -> str:
         return str(self.obj.netmask)
 
     @property
     def network_obj(self) -> IPv4Network | IPv6Network:
-        if self.version == 4:
-            return IPv4Network(f"{self.network}", strict=True)
-        else:
-            return IPv6Network(f"{self.network}", strict=True)
+        return ip_network(self.obj.network)
 
     @property
     def prefixlen(self) -> int:
@@ -284,13 +287,13 @@ class IP(HasTraits):
     def __gt__(self, other) -> bool:
         """Handle greater-than operations"""
 
-        self_obj = ip_interface(self.network)
-        other_obj = ip_interface(other.network)
+        self_nobj = _ip_interface_cached(str(self.network))
+        other_nobj = _ip_interface_cached(str(other.network))
 
         other_prefixlen = getattr(other, "prefixlen")
         self_prefixlen = getattr(self, "prefixlen")
-        other_ndec = int(other_obj)
-        self_ndec = int(self_obj)
+        other_ndec = int(other_nobj)
+        self_ndec = int(self_nobj)
         other_dec = self.integer
         self_dec = other.integer
 
@@ -307,13 +310,13 @@ class IP(HasTraits):
     def __lt__(self, other) -> bool:
         """Handle less-than operations"""
 
-        self_obj = ip_interface(self.network)
-        other_obj = ip_interface(other.network)
+        self_nobj = _ip_interface_cached(str(self.network))
+        other_nobj = _ip_interface_cached(str(other.network))
 
         other_prefixlen = getattr(other, "prefixlen")
         self_prefixlen = getattr(self, "prefixlen")
-        other_ndec = int(other_obj)
-        self_ndec = int(self_obj)
+        other_ndec = int(other_nobj)
+        self_ndec = int(self_nobj)
         other_dec = self.integer
         self_dec = other.integer
 
@@ -350,17 +353,3 @@ class IP(HasTraits):
 
     def __repr__(self) -> str:
         return f"<IP {self.host}/{self.prefixlen}>"
-
-
-# foo = IP(addr="dead:beef::1/64")
-# foo = IP(addr=IPv4Network("1.1.1.0/25"))
-# print(foo.subnets(26))
-if False:
-    # foo = IP()
-    # foo.addr = "1.1.1.1/25"
-    print(foo.ip)
-    print(foo.host)
-    print(foo.obj)
-    print(foo.network)
-    print(foo.broadcast)
-    print(list(foo.hosts))
