@@ -21,7 +21,7 @@ class IP(HasTraits):
     # IP().value must support any input type...
     value = Union(
         [
-            Instance("ipmodels.models.IP"),
+            Instance("ipv46.models.IP"),
             Instance(IPv4Interface),
             Instance(IPv4Network),
             Instance(IPv4Address),
@@ -36,7 +36,7 @@ class IP(HasTraits):
     # Store cached IP() instances in IP()._obj
     _obj = Union(
         [
-            Instance("ipmodels.models.IP"),
+            Instance("ipv46.models.IP"),
             Instance(IPv4Interface),
             Instance(IPv6Interface),
         ],

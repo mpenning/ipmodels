@@ -1,6 +1,6 @@
 from ipaddress import IPv6Interface, IPv6Network, IPv6Address
 
-from ipmodels import IP
+from ipv46 import IP
 
 import pytest
 
