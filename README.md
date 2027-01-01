@@ -3,7 +3,7 @@
 [![git commits][commit_activity]][commit_activity] [![Version][pypi_image]][pypi_project] [![Downloads][downloads_badge]][clickhouse_link] [![License][mit_license_badge]][mit_license]
 
 
-[`ipmodels`][ipmodels] Less boilerplate, a consistent IP model, and simpler network manipulation in Python.
+[`ipmodels`][ipmodels] Simpler Python network manipulation - Less boilerplate, and a unified IPv4 / IPv6 model.
 
 ## Why ipmodels?
 
