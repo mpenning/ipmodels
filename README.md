@@ -9,7 +9,7 @@
 
 In short, less boilerplate and more impact.
 
-[`ipv46`][ipv46] provides a convenient, consistent, object-oriented interface for working with IPv4 and IPv6 addresses, interfaces, and networks.
+[`ipv46`][ipv46] provides a convenient, consistent, object-oriented interface for working with IPv4 and IPv6 addresses, interfaces, and networks.  [`ipv46`][ipv46] also caches values internally for speed gains where possible.
 
 Python's built-in [`ipaddress`][ipaddress] module is an excellent foundation for IP address manipulation. However, applications that work extensively with IP addresses often need to combine several address types, normalize input, extract common properties, iterate over hosts, generate subnets, and perform network membership checks.
 

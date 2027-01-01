@@ -18,6 +18,7 @@ from traitlets import Unicode, Int, Bool
 
 from loguru import logger
 
+
 @lru_cache(maxsize=8192)
 def _ip_interface_cached(value: str | int):
     """
@@ -25,6 +26,7 @@ def _ip_interface_cached(value: str | int):
     queries are repeated.
     """
     return ip_interface(value)
+
 
 class IP(HasTraits):
     # Due to the requirement to support nested objects,
@@ -60,7 +62,6 @@ class IP(HasTraits):
     def __init__(self, *args, **kwargs):
 
         self.debug = bool(kwargs.get("debug"))
-
 
         # Populate value here...
         value = None
@@ -273,7 +274,17 @@ class IP(HasTraits):
 
     def __contains__(self, arg: Any) -> bool:
         """Return a boolean for whether the address/subnet in arg is contained in this object"""
-        if isinstance(arg, (IPv4Network, IPv4Address, IPv6Network, IPv6Address)):
+        if isinstance(
+            arg,
+            (
+                IPv4Network,
+                IPv4Address,
+                IPv4Interface,
+                IPv6Network,
+                IPv6Address,
+                IPv6Interface,
+            ),
+        ):
             value = IP(value=arg)
         elif isinstance(arg, IP):
             value = arg
@@ -290,8 +301,8 @@ class IP(HasTraits):
         self_nobj = _ip_interface_cached(str(self.network))
         other_nobj = _ip_interface_cached(str(other.network))
 
-        other_prefixlen = getattr(other, "prefixlen")
-        self_prefixlen = getattr(self, "prefixlen")
+        other_prefixlen = other.prefixlen
+        self_prefixlen = self.prefixlen
         other_ndec = int(other_nobj)
         self_ndec = int(self_nobj)
         other_dec = self.integer
@@ -313,8 +324,8 @@ class IP(HasTraits):
         self_nobj = _ip_interface_cached(str(self.network))
         other_nobj = _ip_interface_cached(str(other.network))
 
-        other_prefixlen = getattr(other, "prefixlen")
-        self_prefixlen = getattr(self, "prefixlen")
+        other_prefixlen = other.prefixlen
+        self_prefixlen = self.prefixlen
         other_ndec = int(other_nobj)
         self_ndec = int(self_nobj)
         other_dec = self.integer
