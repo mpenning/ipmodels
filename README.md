@@ -1,6 +1,9 @@
 # Overview
 
-Less boilerplate, a consistent IP model, and simpler network manipulation in Python.
+[![git commits][commit_activity]][commit_activity] [![Version][pypi_image]][pypi_project] [![Downloads][downloads_badge]][clickhouse_link] [![License][mit_license_badge]][mit_license]
+
+
+[`ipmodels`][ipmodels] Less boilerplate, a consistent IP model, and simpler network manipulation in Python.
 
 ## Why ipmodels?
 
@@ -301,3 +304,9 @@ Project links:
   [ipaddress]: https://github.com/python/cpython/blob/main/Lib/ipaddress.py
   [traitlets]: https://github.com/ipython/traitlets
   [loguru]: https://github.com/delgan/loguru
+  [commit_activity]: https://img.shields.io/github/commit-activity/m/mpenning/ipmodels
+  [pypi_image]: https://img.shields.io/pypi/v/ipmodels.svg
+  [pypi_project]: https://pypi.python.org/pypi/ipmodels/
+  [downloads_badge]: https://pepy.tech/badge/ipmodels
+  [clickhouse_link]: https://clickpy.clickhouse.com/dashboard/ipmodels
+  [mit_license_badge]: https://img.shields.io/badge/license-MIT-blue
